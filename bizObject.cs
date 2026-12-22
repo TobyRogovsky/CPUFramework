@@ -1,11 +1,8 @@
 ﻿using Microsoft.Data.SqlClient;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Text;
 
 namespace CPUFramework
 {
@@ -13,21 +10,22 @@ namespace CPUFramework
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        string _tablename = string.Empty; string _getsproc = string.Empty; string _updatesproc = string.Empty; string _deletesproc = string.Empty;
+        string _typename = string.Empty ;string _tablename = string.Empty; string _getsproc = string.Empty; string _updatesproc = string.Empty; string _deletesproc = string.Empty;
         string _primarykeyname = string.Empty; string _pkparamname = string.Empty;
         DataTable _datatable = new();
         List<PropertyInfo> _properties = new();
         public bizObject()
         {
             Type t = this.GetType();
-            _tablename = t.Name;
+            _typename = t.Name;
+            _tablename = _typename;
             if (_tablename.ToLower().StartsWith("biz")) { _tablename = _tablename.Substring(3); }
             _getsproc = _tablename + "Get";
             _updatesproc = _tablename + "Update";
             _deletesproc = _tablename + "Delete";
             _primarykeyname = _tablename + "ID";
             _pkparamname = "@" + _primarykeyname;
-            _properties = t.GetProperties().ToList<PropertyInfo>();
+            _properties = t.GetProperties().ToList<PropertyInfo>();            
         }
         public DataTable Load(int primarykeyvalue)
         {
@@ -63,7 +61,7 @@ namespace CPUFramework
             PropertyInfo? prop = GetProp(_primarykeyname, true, false);
             if (prop != null)
             {
-                object? id = prop.GetValue(this);               
+                object? id = prop.GetValue(this);
                 if (id != null)
                 {
                     this.Delete((int)id);
@@ -119,7 +117,16 @@ namespace CPUFramework
             if (prop != null)
             {
                 if (value == DBNull.Value) { value = null; }
-                prop.SetValue(this, value);
+                try
+                {
+                    prop.SetValue(this, value);
+                }
+                catch (Exception ex)
+                {
+                    string msg = $"{_typename}. {prop.Name} is being set to {value?.ToString()} which is the wrong data type. {ex.Message}";
+                    throw new CPUDevException(msg, ex);
+                }
+
             }
         }
 
