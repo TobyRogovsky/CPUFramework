@@ -6,11 +6,11 @@ using System.Runtime.CompilerServices;
 
 namespace CPUFramework
 {
-    public class bizObject : INotifyPropertyChanged
+    public class bizObject<T> : INotifyPropertyChanged where T : bizObject<T>, new()
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        string _typename = string.Empty ;string _tablename = string.Empty; string _getsproc = string.Empty; string _updatesproc = string.Empty; string _deletesproc = string.Empty;
+        string _typename = string.Empty; string _tablename = string.Empty; string _getsproc = string.Empty; string _updatesproc = string.Empty; string _deletesproc = string.Empty;
         string _primarykeyname = string.Empty; string _pkparamname = string.Empty;
         DataTable _datatable = new();
         List<PropertyInfo> _properties = new();
@@ -25,7 +25,7 @@ namespace CPUFramework
             _deletesproc = _tablename + "Delete";
             _primarykeyname = _tablename + "ID";
             _pkparamname = "@" + _primarykeyname;
-            _properties = t.GetProperties().ToList<PropertyInfo>();            
+            _properties = t.GetProperties().ToList<PropertyInfo>();
         }
         public DataTable Load(int primarykeyvalue)
         {
@@ -39,6 +39,29 @@ namespace CPUFramework
             }
             _datatable = dt;
             return dt;
+        }
+
+        public List<T> GetList(bool includeblank = false)
+        {
+            List<T> lst = new();
+            ;
+            SqlCommand cmd = SQLUtility.GetSQLCommand(_getsproc);
+            SQLUtility.SetParamValue(cmd, "@All", 1);
+            SQLUtility.SetParamValue(cmd, "@IncludeBlank", includeblank);
+            var dt = SQLUtility.GetDT(cmd);
+            return GetListFromDataTable(dt);
+        }
+
+        protected List<T> GetListFromDataTable(DataTable dt)
+        {
+            List<T> lst = new();            
+            foreach (DataRow dr in dt.Rows)
+            {
+                T obj = new T();
+                obj.LoadProps(dr);
+                lst.Add(obj);
+            }
+            return lst;
         }
 
         private void LoadProps(DataRow dr)
@@ -129,6 +152,8 @@ namespace CPUFramework
 
             }
         }
+        
+        protected string GetSprocName { get => _getsproc; }
 
         protected void InvokePropertyChanged([CallerMemberName] string propertyname = "")
         {
