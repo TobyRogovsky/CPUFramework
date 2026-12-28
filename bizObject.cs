@@ -46,8 +46,14 @@ namespace CPUFramework
             List<T> lst = new();
             ;
             SqlCommand cmd = SQLUtility.GetSQLCommand(_getsproc);
-            SQLUtility.SetParamValue(cmd, "@All", 1);
-            SQLUtility.SetParamValue(cmd, "@IncludeBlank", includeblank);
+            if (cmd.Parameters.Contains("@All"))
+            {
+                SQLUtility.SetParamValue(cmd, "@All", 1);
+            }
+            if (cmd.Parameters.Contains("@IncludeBlank"))
+            {
+                SQLUtility.SetParamValue(cmd, "@IncludeBlank", includeblank);
+            }
             var dt = SQLUtility.GetDT(cmd);
             return GetListFromDataTable(dt);
         }
